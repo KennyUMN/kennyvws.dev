@@ -1,10 +1,12 @@
 import type { Project } from "@/data/projects";
 import { postForProject } from "@/data/posts";
+import { ppeDemo } from "@/data/ppeDemo";
 import { ppeTraining } from "@/data/ppeTraining";
 import { Reveal } from "@/components/ui/Reveal";
 import { TextLink } from "@/components/ui/TextLink";
 import { AblationBars } from "./AblationBars";
 import { ApproachSteps } from "./ApproachSteps";
+import { PpeDemo } from "./PpeDemo";
 import { ProjectMeta } from "./ProjectMeta";
 import { TrainingCurve } from "./TrainingCurve";
 
@@ -78,6 +80,12 @@ export function CaseStudy({ project }: { project: Project }) {
           </Reveal>
         )}
       </div>
+
+      {ppeDemo.published && project.ablation && (
+        <Reveal className="mt-16 border-t border-rule pt-8 sm:mt-20">
+          <PpeDemo />
+        </Reveal>
+      )}
     </article>
   );
 }

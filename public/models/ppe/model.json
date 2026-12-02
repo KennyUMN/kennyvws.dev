@@ -1,0 +1,25 @@
+{
+  "model": "/models/ppe/model.onnx",
+  "imgsz": 512,
+  "names": [
+    "person",
+    "ear",
+    "ear-mufs",
+    "face",
+    "face-guard",
+    "face-mask",
+    "foot",
+    "tool",
+    "glasses",
+    "gloves",
+    "helmet",
+    "hands",
+    "head",
+    "medical-suit",
+    "shoes",
+    "safety-suit",
+    "safety-vest"
+  ],
+  "checkpoint": "Phase 2 semi-supervised rerun, not the charted run. Best epoch 29, 0.613 mAP@50",
+  "labelSet": "sh17"
+}

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { contact, site } from "../../src/data/site";
 import { projects } from "../../src/data/projects";
 import { publishedPosts } from "../../src/data/posts";
+import { ppeDemo } from "../../src/data/ppeDemo";
 
 test("hero H1 is the pitch from site data", async ({ page }) => {
   await page.goto("/");
@@ -188,6 +189,17 @@ for (const width of [320, 1024]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 }
+
+test("the PPE detector shows only once its weights are published, and loads nothing before a photo", async ({ page }) => {
+  const modelRequests: string[] = [];
+  page.on("request", (r) => {
+    if (/\/models\/|onnxruntime|\.wasm/.test(r.url())) modelRequests.push(r.url());
+  });
+  await page.goto("/");
+  await page.locator("#work").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("ppe-demo")).toHaveCount(ppeDemo.published ? 1 : 0);
+  expect(modelRequests).toEqual([]);
+});
 
 test("the sitemap lists every published post", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
