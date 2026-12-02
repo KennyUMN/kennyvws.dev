@@ -1,6 +1,15 @@
 import type { MetadataRoute } from "next";
+import { publishedPosts } from "@/data/posts";
 import { site } from "@/data/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: site.url, changeFrequency: "monthly", priority: 1 }];
+  return [
+    { url: site.url, changeFrequency: "monthly", priority: 1 },
+    ...publishedPosts.map((p) => ({
+      url: new URL(p.href, site.url).toString(),
+      lastModified: p.date,
+      changeFrequency: "yearly" as const,
+      priority: 0.7,
+    })),
+  ];
 }

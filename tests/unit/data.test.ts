@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { categories, projects } from "@/data/projects";
-import { posts } from "@/data/posts";
+import { posts, publishedPosts, type Post } from "@/data/posts";
 import { navItems, sectionIds } from "@/data/nav";
 
 test("there are exactly seven projects", () => {
@@ -29,10 +29,47 @@ test("exactly two projects are featured", () => {
   expect(projects.filter((p) => p.featured).length).toBe(2);
 });
 
-test("writing has four placeholder drafts", () => {
+test("drafts stay unlinked and published posts carry a body at their own route", () => {
   expect(posts).toHaveLength(4);
-  for (const post of posts) {
-    expect(post.href).toBe("#");
+  for (const post of posts.filter((p) => !p.published)) expect(post.href).toBe("#");
+  expect(publishedPosts.length).toBeGreaterThan(0);
+  for (const post of publishedPosts) {
+    expect(post.href).toBe(`/writing/${post.slug}`);
+    expect(post.body?.length ?? 0).toBeGreaterThan(0);
+  }
+  expect(new Set(posts.map((p) => p.slug)).size).toBe(posts.length);
+});
+
+const postText = (post: Post) =>
+  [post.title, post.excerpt, ...(post.body ?? []).flatMap((b) => (b.kind === "figure" ? [] : [b.text]))].join("\n");
+
+test("every number a published post quotes comes from src/data or a sourced fact", async () => {
+  // A post is prose, so a typo or a rounded-up result would slip past the figures. Each number
+  // must be one the training log or ablation holds, or one the post lists with its source.
+  const { ppeTraining } = await import("@/data/ppeTraining");
+  const ablation = projects.find((p) => p.ablation)!.ablation!;
+  const semi = ablation.rows.find((r) => r.semiSupervised)!;
+  const base = ablation.rows.find((r) => !r.semiSupervised && r.labeledShare === semi.labeledShare)!;
+  const fromData = new Set<string>([
+    ...ppeTraining.flatMap((e) => [String(e.epoch), ...[e.map50, e.map5095, e.precision, e.recall].map((v) => v.toFixed(3))]),
+    ...ablation.rows.flatMap((r) => [r.value.toFixed(3), r.labeledShare]),
+    (semi.value - base.value).toFixed(3),
+  ]);
+  for (const post of publishedPosts) {
+    const allowed = new Set([...fromData, ...(post.facts ?? []).map((f) => f.value)]);
+    for (const f of post.facts ?? []) expect(f.source).toBeTruthy();
+    const quoted = postText(post).match(/(?<![\w.])\d+(?:\.\d+)?%?(?![\w])/g) ?? [];
+    for (const n of quoted) expect(allowed, `${post.slug} quotes ${n}`).toContain(n);
+  }
+});
+
+test("published posts use no em or en dashes", () => {
+  for (const post of publishedPosts) expect(postText(post)).not.toMatch(/[–—]/);
+});
+
+test("a post that writes up a project names a real one", () => {
+  for (const post of publishedPosts.filter((p) => p.project)) {
+    expect(projects.map((p) => p.title)).toContain(post.project);
   }
 });
 

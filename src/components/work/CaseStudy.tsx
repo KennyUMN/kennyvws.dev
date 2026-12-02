@@ -1,4 +1,5 @@
 import type { Project } from "@/data/projects";
+import { postForProject } from "@/data/posts";
 import { ppeTraining } from "@/data/ppeTraining";
 import { Reveal } from "@/components/ui/Reveal";
 import { TextLink } from "@/components/ui/TextLink";
@@ -12,6 +13,7 @@ export function CaseStudy({ project }: { project: Project }) {
   const semi = ablation?.rows.find((r) => r.semiSupervised);
   const baseline = ablation?.rows.find((r) => !r.semiSupervised && r.labeledShare === semi?.labeledShare);
   const gain = semi && baseline ? (semi.value - baseline.value).toFixed(3) : null;
+  const post = postForProject(project.title);
 
   return (
     <article className="border-t border-rule pt-8 sm:pt-10">
@@ -26,6 +28,11 @@ export function CaseStudy({ project }: { project: Project }) {
         <Reveal delay={0.1} className="flex flex-col justify-end gap-5 lg:col-span-6 lg:col-start-7">
           <p className="max-w-[56ch] leading-relaxed text-ink-2">{project.description}</p>
           <div className="flex flex-wrap gap-x-6 font-medium">
+            {post && (
+              <TextLink href={post.href} resting>
+                Read the write-up
+              </TextLink>
+            )}
             {project.github && (
               <TextLink href={project.github} external resting>
                 Code and training log

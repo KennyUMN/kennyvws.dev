@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { contact, site } from "../../src/data/site";
 import { projects } from "../../src/data/projects";
+import { publishedPosts } from "../../src/data/posts";
 
 test("hero H1 is the pitch from site data", async ({ page }) => {
   await page.goto("/");
@@ -165,6 +166,32 @@ test("the page closes with the POV statement and one email action", async ({ pag
     "href",
     `mailto:${site.email}`,
   );
+});
+
+test("the PPE case study links to its write-up, which draws the real figures", async ({ page }) => {
+  const post = publishedPosts.find((p) => p.project === projects[0].title)!;
+  await page.goto("/");
+  await page.locator("#work").getByRole("link", { name: "Read the write-up" }).click();
+  await expect(page).toHaveURL(new RegExp(`${post.href}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(post.title);
+  await expect(page.getByRole("slider", { name: "Training epoch" })).toHaveAttribute("aria-valuenow", "50");
+  await expect(page.locator("[data-bar]")).toHaveCount(projects[0].ablation!.rows.length);
+  await expect(page.getByRole("link", { name: /Code, notebook and training log/ })).toBeVisible();
+});
+
+for (const width of [320, 1024]) {
+  test(`a write-up has no horizontal scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(publishedPosts[0].href);
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+}
+
+test("the sitemap lists every published post", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  for (const post of publishedPosts) expect(xml).toContain(post.href);
 });
 
 test.describe("mobile menu focus trap", () => {
