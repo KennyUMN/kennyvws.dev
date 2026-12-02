@@ -201,6 +201,17 @@ test("the PPE detector shows only once its weights are published, and loads noth
   expect(modelRequests).toEqual([]);
 });
 
+test("a sample photo runs the real model and numbers each person", async ({ page }) => {
+  test.skip(!ppeDemo.published, "the detector is not published");
+  test.setTimeout(180_000);
+  await page.goto("/");
+  const demo = page.getByTestId("ppe-demo");
+  await demo.scrollIntoViewIfNeeded();
+  await demo.getByRole("button", { name: `Run the detector on ${ppeDemo.samples[0].alt}` }).click();
+  await expect(demo.getByText(/of \d+ (person|people) compliant\./)).toBeVisible({ timeout: 150_000 });
+  await expect(demo.getByText(/^Person 1:/)).toBeVisible();
+});
+
 test("the sitemap lists every published post", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   for (const post of publishedPosts) expect(xml).toContain(post.href);

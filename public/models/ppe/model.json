@@ -1,5 +1,5 @@
 {
-  "model": "/models/ppe/model.onnx",
+  "model": "/models/ppe/model-559b5f666bf1.onnx",
   "imgsz": 512,
   "names": [
     "person",

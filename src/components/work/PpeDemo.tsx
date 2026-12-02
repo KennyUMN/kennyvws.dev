@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState } from "react";
 import { parseManifest, ppeDemo, type PpeManifest } from "@/data/ppeDemo";
 import { assessFrame, type Worker } from "@/lib/ppe/compliance";
@@ -17,8 +18,22 @@ type Phase =
 const MAX_CANVAS_SIDE = 2048;
 const STATE_TEXT = { ok: "on", missing: "missing", violation: "violation" } as const;
 
+// Read from body: the font variables are set there, and the colour tokens inherit down to it.
 function cssVar(name: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return getComputedStyle(document.body).getPropertyValue(name).trim();
+}
+
+/** A numbered tag in the box corner, so each box matches its line in the readout. */
+function tag(ctx: CanvasRenderingContext2D, n: number, w: Worker, size: number) {
+  const label = String(n);
+  const pad = size * 0.35;
+  ctx.font = `600 ${size}px ${cssVar("--font-martian") || "monospace"}`;
+  const width = ctx.measureText(label).width + pad * 2;
+  ctx.fillStyle = w.compliant ? cssVar("--ink") : cssVar("--accent");
+  ctx.fillRect(w.box[0], w.box[1], width, size + pad * 1.4);
+  ctx.fillStyle = w.compliant ? cssVar("--surface") : cssVar("--accent-ink");
+  ctx.textBaseline = "top";
+  ctx.fillText(label, w.box[0] + pad, w.box[1] + pad * 0.7);
 }
 
 /** Draws the photo with gear outlines and one box per worker; violations take the accent. */
@@ -44,6 +59,14 @@ function draw(canvas: HTMLCanvasElement, image: ImageBitmap, detections: Detecti
     ctx.strokeStyle = w.compliant ? cssVar("--ink") : cssVar("--accent");
     ctx.strokeRect(w.box[0], w.box[1], w.box[2] - w.box[0], w.box[3] - w.box[1]);
   }
+  const size = Math.max(16, Math.round(Math.max(image.width, image.height) / 60));
+  workers.forEach((w, i) => tag(ctx, i + 1, w, size));
+}
+
+async function fetchImage(src: string): Promise<Blob> {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`The sample photo answered ${res.status}`);
+  return res.blob();
 }
 
 async function loadDetector(): Promise<{ detector: Detector; manifest: PpeManifest } | null> {
@@ -92,9 +115,10 @@ export function PpeDemo() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [shown, setShown] = useState(false);
 
-  const onFile = async (file: File | undefined) => {
-    if (!file || !file.type.startsWith("image/")) return;
+  const analyse = async (load: () => Promise<Blob | undefined>) => {
     try {
+      const file = await load();
+      if (!file || !file.type.startsWith("image/")) return;
       if (!model.current) {
         setPhase({ kind: "loading" });
         model.current = await loadDetector();
@@ -131,7 +155,8 @@ export function PpeDemo() {
           tabIndex={-1}
           aria-hidden
           onChange={(e) => {
-            void onFile(e.target.files?.[0]);
+            const file = e.target.files?.[0];
+            void analyse(async () => file);
             e.target.value = "";
           }}
         />
@@ -143,6 +168,33 @@ export function PpeDemo() {
         >
           Choose a photo
         </button>
+        <p className="mt-6 font-mono text-[12px] text-ink-2">Or a photo it never trained on</p>
+        <div className="mt-3 flex gap-2">
+          {ppeDemo.samples.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              disabled={busy}
+              aria-label={`Run the detector on ${sample.alt}`}
+              onClick={() => void analyse(() => fetchImage(sample.src))}
+              className="size-16 overflow-hidden border border-ink/25 transition-[transform,border-color] duration-200 hover:border-ink active:scale-[0.98] disabled:opacity-50"
+            >
+              <Image src={sample.thumb} alt="" width={64} height={64} unoptimized className="size-full object-cover" />
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-[12px] leading-relaxed text-ink-3">
+          Pexels photos from SH17&apos;s validation split:{" "}
+          {ppeDemo.samples.map((sample, i) => (
+            <span key={sample.id}>
+              {i > 0 && ", "}
+              <a href={sample.href} target="_blank" rel="noopener noreferrer" className="link-draw">
+                {sample.id}
+              </a>
+            </span>
+          ))}
+          .
+        </p>
         <div aria-live="polite" className="mt-6 text-sm leading-relaxed text-ink-2">
           <Readout phase={phase} />
         </div>

@@ -9,6 +9,15 @@ export type LabelSet = "sh17" | "merged";
  * `head` marks every head, helmet or not, so only the merged set treats it as a bare head.
  * Hidden until `scripts/export-ppe-onnx.py` writes the model and its manifest.
  */
+/** Pexels photos that sit in SH17's validation split, so the model never trained on them. */
+const sample = (id: string, alt: string) => ({
+  id,
+  alt,
+  src: `/samples/ppe/${id}.jpg`,
+  thumb: `/samples/ppe/${id}-thumb.jpg`,
+  href: `https://www.pexels.com/photo/${id}/`,
+});
+
 export const ppeDemo = {
   published: true,
   manifest: "/models/ppe/model.json",
@@ -16,6 +25,11 @@ export const ppeDemo = {
   nms: 0.5,
   overlap: 0.5,
   personClass: "person",
+  samples: [
+    sample("7788269", "a roofer in a helmet and a high-visibility jacket"),
+    sample("14367440", "three workers on a building site"),
+    sample("15947457", "two workers in red helmets without vests"),
+  ],
   rules: {
     // Notebook cell 14, compliance_state_machine: a helmet and a vest, no bare-head class.
     sh17: [

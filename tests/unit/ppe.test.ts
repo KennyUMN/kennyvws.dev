@@ -106,5 +106,17 @@ test("the demo is only published with a valid model manifest that names the clas
   const { readFile, stat } = await import("node:fs/promises");
   const manifest = parseManifest(JSON.parse(await readFile(new URL(`../../public${ppeDemo.manifest}`, import.meta.url), "utf8")));
   for (const name of ruleClasses(manifest.labelSet)) expect(manifest.names).toContain(name);
+  // The file is cached as immutable, so its name must be the hash of what it holds.
+  const { createHash } = await import("node:crypto");
+  const bytes = await readFile(new URL(`../../public${manifest.model}`, import.meta.url));
+  const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+  expect(manifest.model).toBe(`/models/ppe/model-${digest}.onnx`);
   expect((await stat(new URL(`../../public${manifest.model}`, import.meta.url))).size).toBeGreaterThan(0);
+});
+
+test("every sample photo and thumbnail is shipped", async () => {
+  const { stat } = await import("node:fs/promises");
+  for (const s of ppeDemo.samples) {
+    for (const path of [s.src, s.thumb]) expect((await stat(new URL(`../../public${path}`, import.meta.url))).size).toBeGreaterThan(0);
+  }
 });

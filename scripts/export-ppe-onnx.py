@@ -1,6 +1,6 @@
 """Export a trained PPE checkpoint for the in-browser detector.
 
-Writes public/models/ppe/model.onnx and public/models/ppe/model.json (input size,
+Writes public/models/ppe/model-<content hash>.onnx and public/models/ppe/model.json (input size,
 class names, and which checkpoint it is). Weights are stored as fp16 by default, which halves
 the download; input and output stay float32 so the browser decoder is unchanged. Then set `published: true` in src/data/ppeDemo.ts.
 
@@ -10,6 +10,7 @@ Run:
 """
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -57,12 +58,18 @@ def main() -> None:
     onnx_path = Path(model.export(format="onnx", imgsz=args.imgsz, opset=17, simplify=True, dynamic=False))
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    target = OUT_DIR / "model.onnx"
+    staged = OUT_DIR / "model.onnx.tmp"
     if args.fp32:
-        shutil.copyfile(onnx_path, target)
+        shutil.copyfile(onnx_path, staged)
     else:
-        to_fp16(onnx_path, target)
-    manifest = {"model": "/models/ppe/model.onnx", "imgsz": args.imgsz, "names": names, "checkpoint": args.checkpoint, "labelSet": label_set}
+        to_fp16(onnx_path, staged)
+    # The name carries the content hash, so next.config.ts can cache it as immutable.
+    digest = hashlib.sha256(staged.read_bytes()).hexdigest()[:12]
+    for old in OUT_DIR.glob("model*.onnx"):
+        old.unlink()
+    target = OUT_DIR / f"model-{digest}.onnx"
+    staged.rename(target)
+    manifest = {"model": f"/models/ppe/{target.name}", "imgsz": args.imgsz, "names": names, "checkpoint": args.checkpoint, "labelSet": label_set}
     (OUT_DIR / "model.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
     size_mb = target.stat().st_size / 1e6
