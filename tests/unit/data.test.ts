@@ -30,7 +30,7 @@ test("exactly two projects are featured", () => {
 });
 
 test("drafts stay unlinked and published posts carry a body at their own route", () => {
-  expect(posts).toHaveLength(4);
+  expect(posts).toHaveLength(3);
   for (const post of posts.filter((p) => !p.published)) expect(post.href).toBe("#");
   expect(publishedPosts.length).toBeGreaterThan(0);
   for (const post of publishedPosts) {

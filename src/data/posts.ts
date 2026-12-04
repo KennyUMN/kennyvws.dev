@@ -128,15 +128,6 @@ const drafts: Post[] = [
     tag: "ML Systems",
     href: "#",
   },
-  {
-    slug: "tiny-transformer-one-gpu",
-    title: "Training a Tiny Transformer on One Consumer GPU",
-    excerpt:
-      "Notes on mixed precision, gradient checkpointing, and the small decisions that decide whether 12M parameters fit on a single card.",
-    date: "2025-09-02",
-    tag: "ML Systems",
-    href: "#",
-  },
 ];
 
 export const posts: Post[] = [ppePost, ...drafts];

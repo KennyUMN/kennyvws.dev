@@ -31,7 +31,7 @@ export interface Project {
    *  `uses` names the project tags that run in that step, so a tag can point at its stage. */
   approach?: { title: string; body: string; uses?: string[] }[];
   /** A small mechanism drawing beside the row. It illustrates how the project works and carries no data. */
-  sketch?: "agent-loop" | "rank-fusion" | "order-flow" | "eval-grid" | "causal-mask";
+  sketch?: "agent-loop" | "rank-fusion" | "order-flow" | "session-hop" | "cross-attention" | "lead-attention";
   /** A controlled comparison read from the project's own published chart. */
   ablation?: {
     metric: string;
@@ -131,19 +131,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    title: "Forge",
-    blurb: "An agentic coding CLI, written from scratch in TypeScript.",
-    description:
-      "Forge is a kernel first and a CLI second. The agent loop, session store, permission gate, tool registry and provider abstraction are a headless library, and the CLI is one consumer of it. It runs on Anthropic, OpenRouter or any OpenAI-compatible endpoint such as Ollama, loads MCP servers as tools, and can hold a headless run to step, token and cost limits.",
-    category: "LLM / Agents",
-    tags: ["TypeScript", "Node.js", "Agent Loop", "MCP", "OpenRouter"],
-    year: "2026",
-    status: "Early",
-    github: "https://github.com/KennyUMN/forge",
-    sketch: "agent-loop",
-    // Restated from the repo README, which calls the status early.
-  },
-  {
     title: "memory-core",
     blurb: "One long-term memory shared by every AI coding agent I use.",
     // Restated from the repo README (intro, hybrid retrieval, per-agent auth).
@@ -155,6 +142,33 @@ export const projects: Project[] = [
     status: "Active",
     github: "https://github.com/KennyUMN/memory-core",
     sketch: "rank-fusion",
+  },
+  {
+    title: "PharmaGNN",
+    blurb: "Predicts drug interactions from molecular graphs, then adjusts the risk to the patient.",
+    // Restated from the repo README (Stage 1, Stage 2 and the evaluation audit). The README leads with
+    // cold-start and scaffold splits, where the GNN does not significantly beat ECFP4 + XGBoost; no number is quoted here.
+    description:
+      "A two-stage model for drug-drug interactions. A GATv2 network reads both drugs from SMILES, pools each into substructure tokens that attend to the other drug's, then a patient layer shifts the score for age, kidney function, CYP450 genotype, QT risk and herbal use. On drugs and scaffolds it never saw in training, it does not yet beat a fingerprint and XGBoost baseline, and the repo reports that plainly.",
+    category: "ML Systems",
+    tags: ["PyTorch", "GATv2", "RDKit", "ONNX Runtime"],
+    year: "2026",
+    status: "Team course project · in progress",
+    github: "https://github.com/KennyUMN/molecular-gnn-ddi",
+    sketch: "cross-attention",
+  },
+  {
+    title: "Pickup",
+    blurb: "Move a coding-agent chat to another agent when the first one hits its limit.",
+    // Restated from the repo README. Pickup is a fork of Universal Resume; the last sentence names the fork's own work, from its git log.
+    description:
+      "Type resume in any terminal to see every coding-agent chat on the machine, then continue one in Claude Code, Codex, Antigravity or another agent. Each hop writes the chat into that agent's own session store and opens it with the agent's own resume command, and secrets are masked before a chat is copied. A fork of Universal Resume by Ali Sharjeel; my part is the port of native session copies and the sync and resume fixes across agents.",
+    category: "LLM / Agents",
+    tags: ["Python", "TypeScript", "OpenTUI", "Coding Agents"],
+    year: "2026",
+    status: "Active · fork",
+    github: "https://github.com/KennyUMN/Pickup",
+    sketch: "session-hop",
   },
   {
     title: "Bandar Tracker",
@@ -177,27 +191,16 @@ export const projects: Project[] = [
     // Repo is private (BACKUP-BANDAR-TRACKER) — no public link to give.
   },
   {
-    title: "RAG Evaluation Harness",
-    blurb: "Measure retrieval before trusting a RAG answer.",
+    title: "LeadAttnResNet",
+    blurb: "A small ECG model that shows which leads it read together.",
+    // Restated from the repo README (architecture, asymmetric loss, parameter count).
     description:
-      "A reproducible harness that scores RAG pipelines with RAGAS against local models on Ollama, and tracks faithfulness and context recall across config changes so regressions show up early.",
-    category: "LLM / Agents",
-    tags: ["LlamaIndex", "RAGAS", "Ollama", "Evaluation"],
-    year: "2025",
-    status: "Active",
-    sketch: "eval-grid",
-    // No public repo yet.
-  },
-  {
-    title: "Tiny Transformer From Scratch",
-    blurb: "A 12M-parameter decoder-only model, built to learn the internals.",
-    description:
-      "Trained on Indonesian Wikipedia, with tokenizer training, mixed precision, a KV cache and a minimal inference server.",
+      "Classifies arrhythmias from 12-lead ECGs on PTB-XL. A shared 1D ResNet stem reads every lead, self-attention runs across the twelve leads, and each prediction comes with a 12 by 12 map of which leads the model weighed together. An asymmetric loss keeps rare classes such as left bundle branch block from being drowned out by normal records. The whole model is 163,622 parameters.",
     category: "ML Systems",
-    tags: ["PyTorch", "Transformers", "Tokenizers"],
-    year: "2024",
-    status: "Complete",
-    sketch: "causal-mask",
-    // No public repo yet.
+    tags: ["PyTorch", "Self-Attention", "Asymmetric Loss", "PTB-XL"],
+    year: "2026",
+    status: "Released · v1.0.1",
+    github: "https://github.com/KennyUMN/lead-attn-ecg",
+    sketch: "lead-attention",
   },
 ];
