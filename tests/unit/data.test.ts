@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { categories, projects } from "@/data/projects";
+import { categories, projects, projectSlug } from "@/data/projects";
 import { posts, publishedPosts, type Post } from "@/data/posts";
-import { navItems, sectionIds } from "@/data/nav";
+import { navItems, sectionIds, writingNav } from "@/data/nav";
+import { buildRssXml } from "@/app/feed.xml/route";
 
 test("there are exactly seven projects", () => {
   expect(projects).toHaveLength(7);
@@ -163,4 +164,25 @@ test("FinRAG-ID maps every tag to at least one pipeline stage", () => {
 
 test("every project in the index carries a mechanism sketch", () => {
   for (const p of projects.filter((p) => !p.featured)) expect(p.sketch).toBeTruthy();
+});
+
+test("project anchor slugs are unique and URL-safe", () => {
+  const slugs = projects.map((p) => projectSlug(p.title));
+  expect(new Set(slugs).size).toBe(slugs.length);
+  for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+});
+
+test("writing nav points at the /writing index and RSS lists only published posts", () => {
+  expect(writingNav).toEqual({ id: "writing", label: "Writing", href: "/writing" });
+  const xml = buildRssXml();
+  expect(xml).toContain('<rss version="2.0"');
+  expect(xml).toContain("/feed.xml");
+  for (const post of publishedPosts) {
+    expect(xml).toContain(post.href);
+    expect(xml).toContain(post.title);
+  }
+  for (const draft of posts.filter((p) => !p.published)) {
+    expect(xml).not.toContain(draft.href);
+    expect(xml).not.toContain(draft.title);
+  }
 });

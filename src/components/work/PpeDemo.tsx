@@ -1,17 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
-import { parseManifest, ppeDemo, type PpeManifest } from "@/data/ppeDemo";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { parseManifest, ppeDemo, type LabelSet, type PpeManifest } from "@/data/ppeDemo";
 import { assessFrame, type Worker } from "@/lib/ppe/compliance";
-import type { Detection } from "@/lib/ppe/decode";
+import { filterDetections, type Detection } from "@/lib/ppe/decode";
 import type { Detector } from "@/lib/ppe/runtime";
 
 type Phase =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "running" }
-  | { kind: "done"; workers: Worker[]; ms: number; checkpoint: string; backend: Detector["backend"] }
+  | { kind: "done"; candidates: Detection[]; labelSet: LabelSet; ms: number; checkpoint: string; backend: Detector["backend"] }
   | { kind: "unavailable" }
   | { kind: "error"; message: string };
 
@@ -75,34 +75,54 @@ async function loadDetector(): Promise<{ detector: Detector; manifest: PpeManife
   if (!res.ok) throw new Error(`The model manifest answered ${res.status}`);
   const manifest = parseManifest(await res.json());
   const { createDetector } = await import("@/lib/ppe/runtime");
-  const detector = await createDetector(manifest, { conf: ppeDemo.conf, iou: ppeDemo.nms });
+  const detector = await createDetector(manifest, {
+    conf: ppeDemo.conf,
+    iou: ppeDemo.nms,
+    minConf: ppeDemo.confRange.min,
+  });
   return { detector, manifest };
 }
 
-function Readout({ phase }: { phase: Phase }) {
+function Readout({
+  phase,
+  workers,
+  gearCount,
+  conf,
+  overlap,
+}: {
+  phase: Phase;
+  workers: Worker[];
+  gearCount: number;
+  conf: number;
+  overlap: number;
+}) {
   if (phase.kind === "idle") return <p>The photo stays in this browser. Nothing is uploaded.</p>;
   if (phase.kind === "loading") return <p>Loading the model into the browser.</p>;
   if (phase.kind === "running") return <p>Running the detector.</p>;
   if (phase.kind === "unavailable") return <p>The trained weights are not published yet.</p>;
   if (phase.kind === "error") return <p>The detector failed: {phase.message}</p>;
 
-  const compliant = phase.workers.filter((w) => w.compliant).length;
+  const compliant = workers.filter((w) => w.compliant).length;
   return (
     <>
       <p className="text-ink">
-        {phase.workers.length === 0
-          ? "No people found in this photo."
-          : `${compliant} of ${phase.workers.length} ${phase.workers.length === 1 ? "person" : "people"} compliant.`}
+        {workers.length === 0
+          ? "No people found at this threshold."
+          : `${compliant} of ${workers.length} ${workers.length === 1 ? "person" : "people"} compliant.`}
       </p>
-      <ol className="mt-3 flex flex-col gap-1 font-mono text-[12px]">
-        {phase.workers.map((w, i) => (
-          <li key={i} className={w.compliant ? "text-ink-2" : "text-ink"}>
-            Person {i + 1}: {w.status.map((s) => `${s.label.toLowerCase()} ${STATE_TEXT[s.state]}`).join(", ")}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 font-mono text-[11px] text-ink-3">
-        {phase.checkpoint} · {Math.round(phase.ms)} ms on {phase.backend === "webgpu" ? "WebGPU" : "WebAssembly"}
+      {workers.length > 0 && (
+        <ol className="mt-3 flex flex-col gap-1 font-mono text-[12px]">
+          {workers.map((w, i) => (
+            <li key={i} className={w.compliant ? "text-ink-2" : "text-ink"}>
+              Person {i + 1}: {w.status.map((s) => `${s.label.toLowerCase()} ${STATE_TEXT[s.state]}`).join(", ")}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-3 font-mono text-[11px] text-ink-3 tabular-nums">
+        {phase.checkpoint} · {Math.round(phase.ms)} ms on {phase.backend === "webgpu" ? "WebGPU" : "WebAssembly"} ·{" "}
+        {gearCount} gear {gearCount === 1 ? "box" : "boxes"} · conf {conf.toFixed(2)}, overlap{" "}
+        {Math.round(overlap * 100)}%
       </p>
     </>
   );
@@ -111,9 +131,35 @@ function Readout({ phase }: { phase: Phase }) {
 export function PpeDemo() {
   const inputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bitmapRef = useRef<ImageBitmap | null>(null);
   const model = useRef<{ detector: Detector; manifest: PpeManifest } | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [shown, setShown] = useState(false);
+  const [conf, setConf] = useState<number>(ppeDemo.conf);
+  const [overlap, setOverlap] = useState<number>(ppeDemo.overlap);
+
+  useEffect(() => () => bitmapRef.current?.close(), []);
+
+  const detections = useMemo(
+    () => (phase.kind === "done" ? filterDetections(phase.candidates, conf, ppeDemo.nms) : []),
+    [phase, conf],
+  );
+  const workers = useMemo(
+    () =>
+      phase.kind === "done"
+        ? assessFrame(detections, ppeDemo.rules[phase.labelSet], overlap, ppeDemo.personClass)
+        : [],
+    [phase, detections, overlap],
+  );
+  const gearCount = useMemo(
+    () => detections.filter((d) => d.name !== ppeDemo.personClass).length,
+    [detections],
+  );
+
+  useEffect(() => {
+    if (phase.kind !== "done" || !canvasRef.current || !bitmapRef.current) return;
+    draw(canvasRef.current, bitmapRef.current, detections, workers);
+  }, [phase, detections, workers]);
 
   const analyse = async (load: () => Promise<Blob | undefined>) => {
     try {
@@ -127,18 +173,25 @@ export function PpeDemo() {
       setPhase({ kind: "running" });
       const image = await createImageBitmap(file);
       const { detector, manifest } = model.current;
-      const { detections, ms } = await detector.run(image);
-      const workers = assessFrame(detections, ppeDemo.rules[manifest.labelSet], ppeDemo.overlap, ppeDemo.personClass);
-      draw(canvasRef.current!, image, detections, workers);
-      image.close();
+      const { candidates, ms } = await detector.run(image);
+      bitmapRef.current?.close();
+      bitmapRef.current = image;
       setShown(true);
-      setPhase({ kind: "done", workers, ms, checkpoint: manifest.checkpoint, backend: detector.backend });
+      setPhase({
+        kind: "done",
+        candidates,
+        labelSet: manifest.labelSet,
+        ms,
+        checkpoint: manifest.checkpoint,
+        backend: detector.backend,
+      });
     } catch (err) {
       setPhase({ kind: "error", message: err instanceof Error ? err.message : String(err) });
     }
   };
 
   const busy = phase.kind === "loading" || phase.kind === "running";
+  const tuned = Math.abs(conf - ppeDemo.conf) > 1e-6 || Math.abs(overlap - ppeDemo.overlap) > 1e-6;
   return (
     <div data-testid="ppe-demo" className="grid gap-y-6 lg:grid-cols-12 lg:gap-x-12">
       <div className="lg:col-span-4">
@@ -195,8 +248,65 @@ export function PpeDemo() {
           ))}
           .
         </p>
+        {phase.kind === "done" && (
+          <div className="mt-6 border-t border-line pt-5" data-testid="ppe-thresholds">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="font-mono text-[12px] text-ink-2">Operating thresholds</p>
+              {tuned && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConf(ppeDemo.conf);
+                    setOverlap(ppeDemo.overlap);
+                  }}
+                  className="min-h-11 font-mono text-[11px] text-ink-2 underline underline-offset-4 transition-colors hover:text-ink"
+                >
+                  Reset to detect.py
+                </button>
+              )}
+            </div>
+            <div className="mt-3 flex flex-col gap-3">
+              <label className="block">
+                <span className="flex justify-between font-mono text-[12px] tabular-nums">
+                  <span className="text-ink-2">Confidence</span>
+                  <span className="text-accent">{conf.toFixed(2)}</span>
+                </span>
+                <input
+                  type="range"
+                  aria-label="Confidence threshold"
+                  min={ppeDemo.confRange.min}
+                  max={ppeDemo.confRange.max}
+                  step={ppeDemo.confRange.step}
+                  value={conf}
+                  onChange={(e) => setConf(Number(e.target.value))}
+                  className="mt-1 h-11 w-full cursor-pointer accent-[var(--accent)]"
+                />
+              </label>
+              <label className="block">
+                <span className="flex justify-between font-mono text-[12px] tabular-nums">
+                  <span className="text-ink-2">Gear overlap</span>
+                  <span className="text-accent">{Math.round(overlap * 100)}%</span>
+                </span>
+                <input
+                  type="range"
+                  aria-label="Gear overlap threshold"
+                  min={ppeDemo.overlapRange.min}
+                  max={ppeDemo.overlapRange.max}
+                  step={ppeDemo.overlapRange.step}
+                  value={overlap}
+                  onChange={(e) => setOverlap(Number(e.target.value))}
+                  className="mt-1 h-11 w-full cursor-pointer accent-[var(--accent)]"
+                />
+              </label>
+            </div>
+            <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
+              Re-filters cached YOLO anchors in browser memory without re-running ONNX: lower confidence recovers missed
+              gear while higher confidence suppresses false alarms.
+            </p>
+          </div>
+        )}
         <div aria-live="polite" className="mt-6 text-sm leading-relaxed text-ink-2">
-          <Readout phase={phase} />
+          <Readout phase={phase} workers={workers} gearCount={gearCount} conf={conf} overlap={overlap} />
         </div>
       </div>
       <div className="lg:col-span-8">

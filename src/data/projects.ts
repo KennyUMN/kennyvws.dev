@@ -7,6 +7,12 @@ export const categories: ProjectCategory[] = [
   "Data Systems",
 ];
 
+export const projectSlug = (title: string): string =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export interface Project {
   title: string;
   blurb: string;
@@ -201,6 +207,12 @@ export const projects: Project[] = [
     year: "2026",
     status: "Released · v1.0.1",
     github: "https://github.com/KennyUMN/lead-attn-ecg",
+    metrics: [
+      { label: "Macro-AUROC", value: "0.9721" },
+      { label: "Macro-F1", value: "0.7607" },
+      { label: "CLBBB AUROC", value: "0.9978" },
+    ],
+    metricsSource: "PTB-XL strat_fold 10 test set (N = 2,108) · AUDIT_REPORT.md",
     sketch: "lead-attention",
   },
 ];

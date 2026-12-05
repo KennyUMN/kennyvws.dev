@@ -1,9 +1,10 @@
 import type { PpeManifest } from "@/data/ppeDemo";
-import { decodeYolo, type Detection } from "./decode";
+import { decodeCandidates, filterDetections, type Detection } from "./decode";
 import { letterbox, PAD_GREY, toCHW } from "./preprocess";
 
 export interface DetectorRun {
   detections: Detection[];
+  candidates: Detection[];
   ms: number;
 }
 
@@ -15,6 +16,7 @@ export interface Detector {
 interface Thresholds {
   conf: number;
   iou: number;
+  minConf?: number;
 }
 
 /** Draws the image into a grey square the way Ultralytics letterboxes it, and returns the pixels. */
@@ -54,13 +56,15 @@ export async function createDetector(manifest: PpeManifest, thresholds: Threshol
       const result = await session.run({ [session.inputNames[0]]: input });
       const output = result[session.outputNames[0]];
       if (output.type !== "float32") throw new Error(`PPE detector: expected a float32 head, got ${output.type}`);
-      const detections = decodeYolo(output.data as Float32Array, output.dims, {
+      const floor = Math.min(thresholds.conf, thresholds.minConf ?? thresholds.conf);
+      const candidates = decodeCandidates(output.data as Float32Array, output.dims, {
         names: manifest.names,
         letterbox: lb,
         source: { width: image.width, height: image.height },
-        ...thresholds,
+        conf: floor,
       });
-      return { detections, ms: performance.now() - start };
+      const detections = filterDetections(candidates, thresholds.conf, thresholds.iou);
+      return { detections, candidates, ms: performance.now() - start };
     },
   };
 }

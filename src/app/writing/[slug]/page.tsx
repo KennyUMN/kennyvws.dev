@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { postBySlug, publishedPosts, type PostBlock } from "@/data/posts";
+import { projectSlug } from "@/data/projects";
 import { site } from "@/data/site";
 import { Footer } from "@/components/contact/Footer";
 import { TextLink } from "@/components/ui/TextLink";
@@ -51,9 +53,21 @@ export default async function PostPage({ params }: Props) {
       <PostHeader />
       <main id="main" className="mx-auto w-full max-w-[1440px] px-5 py-[clamp(4rem,3rem+4vw,8rem)] sm:px-8 lg:px-12">
         <article className="mx-auto max-w-[68ch]">
-          <p className="flex flex-wrap gap-x-4 font-mono text-[12px] text-ink-2">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-ink-2">
+            <Link href="/writing" className="link-draw text-ink">
+              All writing
+            </Link>
+            <span aria-hidden>·</span>
             <span>{post.tag}</span>
             <time dateTime={post.date}>{date}</time>
+            {post.project && (
+              <>
+                <span aria-hidden>·</span>
+                <Link href={`/#${projectSlug(post.project)}`} className="link-draw">
+                  {post.project}
+                </Link>
+              </>
+            )}
           </p>
           <h1 className="font-wide mt-5 text-balance text-[clamp(2rem,1.4rem+2.6vw,3.5rem)] font-extrabold leading-[1] tracking-[-0.035em]">
             {post.title}

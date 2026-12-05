@@ -22,8 +22,10 @@ export const ppeDemo = {
   published: true,
   manifest: "/models/ppe/model.json",
   conf: 0.35,
+  confRange: { min: 0.15, max: 0.85, step: 0.05 },
   nms: 0.5,
   overlap: 0.5,
+  overlapRange: { min: 0.25, max: 0.75, step: 0.05 },
   personClass: "person",
   samples: [
     sample("7788269", "a roofer in a helmet and a high-visibility jacket"),

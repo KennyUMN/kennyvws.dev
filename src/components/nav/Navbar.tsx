@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { navItems, sectionIds } from "@/data/nav";
+import { navItems, sectionIds, writingNav } from "@/data/nav";
 import { site } from "@/data/site";
 import { useActiveSection } from "@/hooks/useActiveSection";
 import { ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
 const SCROLLED_PX = 8;
-const SHEET_ITEMS = [...navItems, { id: "resume", label: "Résumé", href: site.resume }];
+const SHEET_ITEMS = [...navItems, writingNav, { id: "resume", label: "Résumé", href: site.resume }];
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
@@ -110,6 +111,12 @@ export function Navbar() {
                 </li>
               ))}
             </ul>
+            <Link
+              href={writingNav.href}
+              className="inline-flex min-h-11 items-center text-[14px] font-medium text-ink-2 transition-colors hover:text-ink"
+            >
+              <span className="link-draw">{writingNav.label}</span>
+            </Link>
             <a href={site.resume} className="inline-flex min-h-11 items-center text-[14px] font-medium text-ink">
               <span className="link-draw">Résumé</span>
             </a>

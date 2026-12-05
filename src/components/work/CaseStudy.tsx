@@ -1,4 +1,4 @@
-import type { Project } from "@/data/projects";
+import { projectSlug, type Project } from "@/data/projects";
 import { postForProject } from "@/data/posts";
 import { ppeDemo } from "@/data/ppeDemo";
 import { ppeTraining } from "@/data/ppeTraining";
@@ -18,7 +18,7 @@ export function CaseStudy({ project }: { project: Project }) {
   const post = postForProject(project.title);
 
   return (
-    <article className="border-t border-rule pt-8 sm:pt-10">
+    <article id={projectSlug(project.title)} className="scroll-mt-24 border-t border-rule pt-8 sm:pt-10">
       <div className="grid gap-y-8 lg:grid-cols-12 lg:gap-x-12">
         <Reveal variant="heading" className="lg:col-span-6">
           <ProjectMeta project={project} />

@@ -210,6 +210,49 @@ test("a sample photo runs the real model and numbers each person", async ({ page
   await demo.getByRole("button", { name: `Run the detector on ${ppeDemo.samples[0].alt}` }).click();
   await expect(demo.getByText(/of \d+ (person|people) compliant\./)).toBeVisible({ timeout: 150_000 });
   await expect(demo.getByText(/^Person 1:/)).toBeVisible();
+
+  const confSlider = demo.getByRole("slider", { name: /^Confidence/ });
+  await expect(confSlider).toBeVisible();
+  await confSlider.fill("0.75");
+  await expect(demo.getByRole("button", { name: "Reset to detect.py" })).toBeVisible();
+  await demo.getByRole("button", { name: "Reset to detect.py" }).click();
+  await expect(demo.getByRole("button", { name: "Reset to detect.py" })).toHaveCount(0);
+});
+
+test("writing nav, /writing index, and /feed.xml RSS work without horizontal overflow", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.locator('nav[aria-label="Main"]').getByRole("link", { name: "Writing" }).click();
+  await expect(page).toHaveURL(/\/writing$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Notes from the training log.");
+  for (const post of publishedPosts) {
+    await expect(page.getByRole("link", { name: post.title })).toBeVisible();
+  }
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+  const feedRes = await request.get("/feed.xml");
+  expect(feedRes.status()).toBe(200);
+  expect(feedRes.headers()["content-type"]).toContain("application/rss+xml");
+  const rss = await feedRes.text();
+  for (const post of publishedPosts) expect(rss).toContain(post.href);
+});
+
+test("the LeadAttnResNet bench runs real Fold-10 12-lead ONNX inference and electrode detachment at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/");
+  const bench = page.getByTestId("ecg-demo");
+  await bench.scrollIntoViewIfNeeded();
+  await bench.getByRole("button", { name: /CLBBB/ }).click();
+  await expect(bench.getByText(/12\/12 electrodes active/)).toBeVisible({ timeout: 60_000 });
+  await expect(bench.getByText("Fold-10 label")).toBeVisible();
+  await expect(bench.getByRole("gridcell")).toHaveCount(144);
+
+  await bench.getByRole("button", { name: "Detach Lead II (Einthoven)" }).click();
+  await expect(bench.getByText(/11\/12 electrodes active/)).toBeVisible();
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
 test("the sitemap lists every published post", async ({ request }) => {

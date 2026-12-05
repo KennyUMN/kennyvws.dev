@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Project } from "@/data/projects";
+import { postForProject } from "@/data/posts";
+import { projectSlug, type Project } from "@/data/projects";
 import { Reveal } from "@/components/ui/Reveal";
 import { TextLink } from "@/components/ui/TextLink";
 import { gsap, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
@@ -21,6 +22,7 @@ export function PipelineFeature({ project }: { project: Project }) {
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const active = hover ?? pinned;
+  const post = postForProject(project.title);
   const stagesFor = (tag: string) => steps.filter((s) => s.uses?.includes(tag)).map((s) => s.title);
 
   useIdleGSAP(
@@ -69,7 +71,7 @@ export function PipelineFeature({ project }: { project: Project }) {
   );
 
   return (
-    <article className="mt-24 border-t border-rule pt-8 sm:mt-32 sm:pt-10">
+    <article id={projectSlug(project.title)} className="mt-24 scroll-mt-24 border-t border-rule pt-8 sm:mt-32 sm:pt-10">
       <div className="grid gap-y-8 lg:grid-cols-12 lg:gap-x-12">
         <Reveal variant="heading" className="lg:col-span-5">
           <ProjectMeta project={project} />
@@ -80,15 +82,22 @@ export function PipelineFeature({ project }: { project: Project }) {
         </Reveal>
         <Reveal delay={0.1} className="flex flex-col justify-end gap-4 lg:col-span-6 lg:col-start-7">
           <p className="max-w-[56ch] leading-relaxed text-ink-2">{project.description}</p>
-          {project.github ? (
-            <TextLink href={project.github} external resting className="self-start font-medium">
-              Code
-            </TextLink>
-          ) : (
-            <p className="font-mono text-[11px] text-ink-3">
-              {project.privateRepo ? "Private repository" : "No public repo yet"}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-medium">
+            {post && (
+              <TextLink href={post.href} resting>
+                Read the write-up
+              </TextLink>
+            )}
+            {project.github ? (
+              <TextLink href={project.github} external resting>
+                Code
+              </TextLink>
+            ) : (
+              <p className="font-mono text-[11px] font-normal text-ink-3">
+                {project.privateRepo ? "Private repository" : "No public repo yet"}
+              </p>
+            )}
+          </div>
         </Reveal>
       </div>
 

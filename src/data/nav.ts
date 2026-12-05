@@ -11,3 +11,5 @@ export const navItems: NavItem[] = [
 ];
 
 export const sectionIds = navItems.map((item) => item.id);
+
+export const writingNav: NavItem = { id: "writing", label: "Writing", href: "/writing" };

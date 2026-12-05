@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { Project } from "@/data/projects";
+import { ecgDemo } from "@/data/ecgDemo";
+import { postForProject } from "@/data/posts";
+import { projectSlug, type Project } from "@/data/projects";
 import { Reveal } from "@/components/ui/Reveal";
 import { TextLink } from "@/components/ui/TextLink";
+import { EcgDemo } from "./EcgDemo";
 import { ProjectMeta } from "./ProjectMeta";
 import { Sketch } from "./Sketch";
 
@@ -31,6 +34,7 @@ const SPOTLIGHT =
 
 function IndexRow({ project }: { project: Project }) {
   const [active, setActive] = useState(false);
+  const post = postForProject(project.title);
 
   const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -40,7 +44,8 @@ function IndexRow({ project }: { project: Project }) {
 
   return (
     <article
-      className={`group/row relative grid gap-y-4 border-t border-rule py-8 lg:grid-cols-12 lg:gap-x-12 ${SPOTLIGHT}`}
+      id={projectSlug(project.title)}
+      className={`group/row relative grid scroll-mt-24 gap-y-4 border-t border-rule py-8 lg:grid-cols-12 lg:gap-x-12 ${SPOTLIGHT}`}
       onPointerMove={onPointerMove}
       onPointerEnter={(e) => e.pointerType === "mouse" && setActive(true)}
       onPointerLeave={() => setActive(false)}
@@ -65,17 +70,36 @@ function IndexRow({ project }: { project: Project }) {
       </div>
       <div className="relative flex flex-col gap-3 lg:col-span-6 lg:col-start-7">
         <p className="max-w-[56ch] leading-relaxed text-ink-2">{project.description}</p>
-        <p className="font-mono text-[11px] text-ink-3">{project.tags.join(" / ")}</p>
-        {project.github ? (
-          <TextLink href={project.github} external className="self-start font-medium">
-            Code
-          </TextLink>
-        ) : (
-          <p className="font-mono text-[11px] text-ink-3">
-            {project.privateRepo ? "Private repository" : "No public repo yet"}
-          </p>
+        {project.metrics && project.metrics.length > 0 && (
+          <div className="mt-1">
+            <dl className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[12px] tabular-nums">
+              {project.metrics.map((m) => (
+                <div key={m.label} className="flex items-baseline gap-1.5">
+                  <dt className="text-ink-3">{m.label}</dt>
+                  <dd className="font-semibold text-ink">{m.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {project.metricsSource && (
+              <p className="mt-1 font-mono text-[11px] text-ink-3">{project.metricsSource}</p>
+            )}
+          </div>
         )}
+        <p className="font-mono text-[11px] text-ink-3">{project.tags.join(" / ")}</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-medium">
+          {post && <TextLink href={post.href}>Read the write-up</TextLink>}
+          {project.github ? (
+            <TextLink href={project.github} external>
+              Code
+            </TextLink>
+          ) : (
+            <p className="font-mono text-[11px] font-normal text-ink-3">
+              {project.privateRepo ? "Private repository" : "No public repo yet"}
+            </p>
+          )}
+        </div>
       </div>
+      {ecgDemo.published && project.title === "LeadAttnResNet" && <EcgDemo />}
     </article>
   );
 }

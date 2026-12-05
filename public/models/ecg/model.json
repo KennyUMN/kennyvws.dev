@@ -1,0 +1,149 @@
+{
+  "model": "/models/ecg/model-ddb3a8d019cc.onnx",
+  "samplesUrl": "/models/ecg/samples.json",
+  "checkpoint": "best_lead_attn_model.pt \u00b7 163,622 params \u00b7 PTB-XL Fold 10 (N = 2,108)",
+  "leads": [
+    "I",
+    "II",
+    "III",
+    "aVR",
+    "aVL",
+    "aVF",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6"
+  ],
+  "sampleRateHz": 100,
+  "samplesPerLead": 1000,
+  "classes": [
+    {
+      "code": "NORM",
+      "label": "Normal sinus ECG",
+      "auroc": 0.9358,
+      "f1": 0.8191
+    },
+    {
+      "code": "AFIB",
+      "label": "Atrial fibrillation",
+      "auroc": 0.9779,
+      "f1": 0.8629
+    },
+    {
+      "code": "CLBBB",
+      "label": "Complete left bundle branch block",
+      "auroc": 0.9978,
+      "f1": 0.8571
+    },
+    {
+      "code": "1AVB",
+      "label": "First-degree AV block",
+      "auroc": 0.974,
+      "f1": 0.6011
+    },
+    {
+      "code": "SBRAD",
+      "label": "Sinus bradycardia",
+      "auroc": 0.9582,
+      "f1": 0.5872
+    },
+    {
+      "code": "STACH",
+      "label": "Sinus tachycardia",
+      "auroc": 0.989,
+      "f1": 0.837
+    }
+  ],
+  "samples": [
+    {
+      "id": "clbbb",
+      "ecgId": 180,
+      "fold": 10,
+      "primaryCode": "CLBBB",
+      "groundTruth": [
+        "CLBBB"
+      ],
+      "label": "Complete LBBB",
+      "demographics": "81y F \u00b7 PTB-XL #00180 (Fold 10)",
+      "note": "Wide notched QRS in I/aVL/V5-V6 with deep S in V1-V2; limb/precordial cross-lead coupling peaks on Lead II.",
+      "recordPath": "records100/00000/00180_lr",
+      "physionetUrl": "https://physionet.org/content/ptb-xl/1.0.3/records100/00000/00180_lr.hea",
+      "expectedProbs": [
+        0.0722,
+        0.2474,
+        0.98,
+        0.5713,
+        0.1772,
+        0.1678
+      ]
+    },
+    {
+      "id": "afib",
+      "ecgId": 16834,
+      "fold": 10,
+      "primaryCode": "AFIB",
+      "groundTruth": [
+        "AFIB"
+      ],
+      "label": "Atrial fibrillation",
+      "demographics": "87y F \u00b7 PTB-XL #16834 (Fold 10)",
+      "note": "Irregularly irregular RR intervals across all 12 leads without discrete P waves.",
+      "recordPath": "records100/16000/16834_lr",
+      "physionetUrl": "https://physionet.org/content/ptb-xl/1.0.3/records100/16000/16834_lr.hea",
+      "expectedProbs": [
+        0.2337,
+        0.9133,
+        0.0559,
+        0.2089,
+        0.0853,
+        0.144
+      ]
+    },
+    {
+      "id": "1avb",
+      "ecgId": 685,
+      "fold": 10,
+      "primaryCode": "1AVB",
+      "groundTruth": [
+        "1AVB"
+      ],
+      "label": "First-degree AV block",
+      "demographics": "85y M \u00b7 PTB-XL #00685 (Fold 10)",
+      "note": "Prolonged PR interval (>200 ms) preceding every QRS complex in sinus rhythm.",
+      "recordPath": "records100/00000/00685_lr",
+      "physionetUrl": "https://physionet.org/content/ptb-xl/1.0.3/records100/00000/00685_lr.hea",
+      "expectedProbs": [
+        0.1369,
+        0.2284,
+        0.2009,
+        0.6755,
+        0.1323,
+        0.1286
+      ]
+    },
+    {
+      "id": "norm",
+      "ecgId": 57,
+      "fold": 10,
+      "primaryCode": "NORM",
+      "groundTruth": [
+        "NORM"
+      ],
+      "label": "Normal sinus rhythm",
+      "demographics": "26y M \u00b7 PTB-XL #00057 (Fold 10)",
+      "note": "Regular narrow-complex rhythm with physiological upright P waves in I, II, aVF.",
+      "recordPath": "records100/00000/00057_lr",
+      "physionetUrl": "https://physionet.org/content/ptb-xl/1.0.3/records100/00000/00057_lr.hea",
+      "expectedProbs": [
+        0.9451,
+        0.0358,
+        0.0025,
+        0.0508,
+        0.1173,
+        0.0346
+      ]
+    }
+  ]
+}

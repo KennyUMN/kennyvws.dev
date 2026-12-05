@@ -28,6 +28,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title,
   description: site.pitch,
+  alternates: {
+    types: {
+      "application/rss+xml": [{ url: "/feed.xml", title: `${site.name} · Writing` }],
+    },
+  },
   openGraph: {
     title,
     description: site.pitch,

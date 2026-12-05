@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { assessFrame, classifyWorker, overlapRatio } from "@/lib/ppe/compliance";
-import { decodeYolo, iou, nms, type Box, type Detection } from "@/lib/ppe/decode";
+import { decodeCandidates, decodeYolo, filterDetections, iou, nms, type Box, type Detection } from "@/lib/ppe/decode";
 import { letterbox, toCHW } from "@/lib/ppe/preprocess";
 import { parseManifest, ppeDemo, ruleClasses } from "@/data/ppeDemo";
 
@@ -53,6 +53,28 @@ test("decodeYolo reads the [1, 4 + classes, anchors] head and maps boxes back to
 
 test("decodeYolo refuses an output that does not match the class list", () => {
   expect(() => decodeYolo(new Float32Array(10), [1, 5, 2], { names: ["a", "b"], letterbox: letterbox(1, 1, 32), source: { width: 1, height: 1 }, conf: 0.5, iou: 0.5 })).toThrow();
+});
+
+test("re-filtering cached candidates matches running decodeYolo at every confidence stop", () => {
+  const lb = letterbox(1024, 512, 512);
+  const names = ["person", "helmet", "safety-vest"];
+  const rows = [
+    [100, 102, 260, 400],
+    [228, 229, 200, 300],
+    [40, 40, 120, 80],
+    [20, 20, 240, 120],
+    [0.05, 0.12, 0.78, 0.22],
+    [0.82, 0.61, 0.08, 0.14],
+    [0.04, 0.09, 0.05, 0.44],
+  ];
+  const out = new Float32Array(rows.flat());
+  const base = { names, letterbox: lb, source: { width: 1024, height: 512 } };
+  const candidates = decodeCandidates(out, [1, 7, 4], { ...base, conf: ppeDemo.confRange.min });
+  for (const conf of [0.15, 0.35, 0.5, 0.75, 0.85]) {
+    expect(filterDetections(candidates, conf, ppeDemo.nms)).toEqual(
+      decodeYolo(out, [1, 7, 4], { ...base, conf, iou: ppeDemo.nms }),
+    );
+  }
 });
 
 test("overlap ratio measures how much of the small box the person covers", () => {
